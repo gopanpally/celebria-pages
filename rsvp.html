@@ -23,47 +23,44 @@
   h1 { font-size: 22px; margin: 0 0 10px; }
   p  { font-size: 15px; line-height: 1.55; color: #7A6A63; margin: 0; }
   .btn {
-    display: block; width: 100%; margin-top: 22px; padding: 14px 0; border: 0;
+    display: block; width: 100%; margin-top: 14px; padding: 14px 0; border: 0;
     border-radius: 14px; font-size: 16px; cursor: pointer;
     background: #6B1F2E; color: #fff;
   }
   .btn[disabled] { opacity: 0.6; cursor: default; }
+  .btn-outline {
+    background: #fff; color: #B44A42; border: 1px solid #B44A42;
+  }
   .cal {
     display: block; margin-top: 10px; padding: 12px 0; border-radius: 14px;
     border: 1px solid #6B1F2E; color: #6B1F2E; text-decoration: none; font-size: 15px;
   }
-  .brand { margin-top: 26px; font-size: 12px; letter-spacing: 2px; color: #B9A79C; text-transform: uppercase; }
-
-  /* Follow-up step: headcount + food preference, shown only after "Yes". */
-  .field { text-align: left; margin-top: 22px; }
+  .field {
+    text-align: left; margin-top: 18px;
+  }
   .field label {
-    display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
-    text-transform: uppercase; color: #9A857B; margin-bottom: 7px;
+    display: block; font-size: 13px; color: #857366; margin-bottom: 5px;
   }
-  .stepper { display: flex; align-items: center; gap: 14px; }
-  .stepper button {
-    width: 40px; height: 40px; border-radius: 12px; border: 1px solid #EADFD6;
-    background: #FBF3EA; color: #6B1F2E; font-size: 19px; cursor: pointer;
+  .field input {
+    width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #EADFD6; font-size: 15px; color: #3D2C2A; font-family: inherit;
   }
-  .stepper button:active { background: #F2E3D6; }
-  .stepper span {
-    flex: 1; text-align: center; font-size: 20px; font-weight: 600;
+  .field input:focus { outline: none; border-color: #6B1F2E; }
+  .food-row {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
   }
-  /* Per-food-type headcount rows — a party doesn't always share one diet. */
-  .foodRow {
-    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+  .food-row label { font-size: 14px; color: #3D2C2A; margin: 0; }
+  .food-row input {
+    width: 64px; text-align: center; padding: 8px; border-radius: 10px;
+    border: 1px solid #EADFD6; font-size: 15px; font-family: inherit;
   }
-  .foodRow .foodName { flex: 1; font-size: 14.5px; }
-  .foodRow .stepper { gap: 8px; }
-  .foodRow .stepper button { width: 32px; height: 32px; font-size: 16px; border-radius: 9px; }
-  .foodRow .stepper span { font-size: 15px; min-width: 18px; flex: none; }
-  .foodTotal {
-    font-size: 12.5px; font-weight: 600; margin-top: 4px; text-align: right;
-  }
+  .error { color: #B44A42; font-size: 13px; margin-top: 8px; display: none; }
   .skip {
-    display: block; margin-top: 16px; font-size: 13px; color: #9A857B;
-    text-decoration: underline; background: none; border: 0; cursor: pointer;
+    display: block; margin-top: 14px; font-size: 13px; color: #857366;
+    text-decoration: underline; background: none; border: 0; cursor: pointer; width: 100%;
   }
+  .brand { margin-top: 26px; font-size: 12px; letter-spacing: 2px; color: #B9A79C; text-transform: uppercase; }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
@@ -71,124 +68,78 @@
     <div class="icon" id="icon">💌</div>
     <h1 id="title">One tap to RSVP</h1>
     <p id="msg">Loading your invitation…</p>
-    <button class="btn" id="btn" style="display:none"></button>
-    <button class="skip" id="keepBtn" type="button" style="display:none">Keep my previous response</button>
-    <div id="details" style="display:none">
-      <div class="field">
-        <label>How many people from your family are attending?</label>
-        <div class="stepper">
-          <button type="button" id="minus">−</button>
-          <span id="count">1</span>
-          <button type="button" id="plus">+</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>Food preference for your group</label>
-        <div id="foods"></div>
-        <div class="foodTotal" id="foodTotal"></div>
-      </div>
-      <button class="btn" id="saveDetails">Save</button>
-      <button class="skip" id="skipDetails" type="button">Skip this for now</button>
+
+    <div id="nameField" class="field hidden">
+      <label for="nameInput">Your name</label>
+      <input id="nameInput" type="text" maxlength="120" placeholder="Enter your name">
     </div>
+    <div id="nameError" class="error">Please enter your name.</div>
+
+    <div id="choiceWrap" class="hidden">
+      <button class="btn" id="yesBtn">✅ Yes, I'll be there</button>
+      <button class="btn btn-outline" id="noBtn">Can't make it</button>
+    </div>
+
+    <button class="btn" id="btn" style="display:none"></button>
+
+    <div id="foodWrap" class="hidden">
+      <div class="field">
+        <label for="countInput">How many people, including you?</label>
+        <input id="countInput" type="number" min="1" max="50" value="1">
+      </div>
+      <div class="field">
+        <label>Food preference (optional)</label>
+        <div class="food-row"><label>Veg</label><input id="foodVeg" type="number" min="0" max="50" value="0"></div>
+        <div class="food-row"><label>Non-Veg</label><input id="foodNonVeg" type="number" min="0" max="50" value="0"></div>
+        <div class="food-row"><label>Vegan</label><input id="foodVegan" type="number" min="0" max="50" value="0"></div>
+      </div>
+      <button class="btn" id="confirmBtn">Confirm RSVP</button>
+      <button class="skip" id="skipBtn" type="button">Skip food details</button>
+    </div>
+
     <div id="cal" style="display:none"></div>
     <div class="brand">Celebria · Where Celebration Begins</div>
   </div>
   <script>
-    // The email buttons land here with ?g=<guest>&r=confirmed|declined. The
-    // actual write happens only on the explicit tap below, so inbox link
-    // scanners can never RSVP on a guest's behalf.
+    // Two kinds of link land here:
+    //  - Personal (?g=<rsvp_token>&r=confirmed|declined): an email/SMS invite.
+    //    The host already knows this guest by name; r is pre-chosen by which
+    //    button they tapped in the message, so this page just confirms it.
+    //  - Public (?event=<eventId>): shared anywhere (e.g. a WhatsApp group),
+    //    with nobody pre-added. First visit asks for a name and which button
+    //    to press; submitting CREATES the guest row. The returned rsvp_token
+    //    is cached in localStorage so a repeat visit from the same browser
+    //    edits that same guest instead of creating a second one.
+    //
+    // Neither link kind used to collect party size / food preference at all
+    // — the backend has always accepted them, this page just never asked.
+    // Both flows now show that step after "Yes" (skippable), before the
+    // actual write happens, matching what the "check" is used for elsewhere.
     var FN = 'https://vtzzdlntyvtxyaerzynn.supabase.co/functions/v1/rsvp';
-    var FOODS = ['Veg', 'Non-Veg', 'Vegan'];
     var p = new URLSearchParams(location.search);
-    var g = p.get('g'), r = p.get('r');
+    var urlG = p.get('g'), urlR = p.get('r'), eventId = p.get('event');
+
     var icon = document.getElementById('icon'),
         title = document.getElementById('title'),
         msg = document.getElementById('msg'),
+        nameField = document.getElementById('nameField'),
+        nameInput = document.getElementById('nameInput'),
+        nameError = document.getElementById('nameError'),
+        choiceWrap = document.getElementById('choiceWrap'),
+        yesBtn = document.getElementById('yesBtn'),
+        noBtn = document.getElementById('noBtn'),
         btn = document.getElementById('btn'),
-        keepBtn = document.getElementById('keepBtn'),
-        details = document.getElementById('details'),
-        countEl = document.getElementById('count'),
-        foodsEl = document.getElementById('foods'),
-        foodTotalEl = document.getElementById('foodTotal'),
-        saveBtn = document.getElementById('saveDetails'),
+        foodWrap = document.getElementById('foodWrap'),
+        confirmBtn = document.getElementById('confirmBtn'),
+        skipBtn = document.getElementById('skipBtn'),
         cal = document.getElementById('cal');
-    var count = 1;
-    // Per-food-type headcount, e.g. {Veg: 2, 'Non-Veg': 1} — every type
-    // starts at 0 (no default diet assumed) and the guest must explicitly
-    // assign all `count` people before Save unlocks.
-    var foodCounts = {};
 
-    // Keeps the food breakdown in sync with the headcount stepper. Only
-    // ever TRIMS (when shrinking the party below what's already assigned) —
-    // it never auto-assigns new people to a food type, since nothing should
-    // be picked on the guest's behalf. Growing the party just raises the
-    // target total, leaving the new person(s) unassigned until chosen.
-    function syncFoodTotal(newCount) {
-      var total = FOODS.reduce(function (s, f) { return s + (foodCounts[f] || 0); }, 0);
-      var toRemove = total - newCount;
-      for (var i = FOODS.length - 1; i >= 0 && toRemove > 0; i--) {
-        var take = Math.min(toRemove, foodCounts[FOODS[i]] || 0);
-        foodCounts[FOODS[i]] = (foodCounts[FOODS[i]] || 0) - take;
-        toRemove -= take;
-      }
-      count = newCount;
-      renderFoodRows();
-    }
-
-    function renderFoodRows() {
-      foodsEl.innerHTML = '';
-      FOODS.forEach(function (f) {
-        var row = document.createElement('div');
-        row.className = 'foodRow';
-        var name = document.createElement('span');
-        name.className = 'foodName'; name.textContent = f;
-        var stepper = document.createElement('div');
-        stepper.className = 'stepper';
-        var minus = document.createElement('button');
-        minus.type = 'button'; minus.textContent = '−';
-        var span = document.createElement('span');
-        span.textContent = foodCounts[f] || 0;
-        var plus = document.createElement('button');
-        plus.type = 'button'; plus.textContent = '+';
-        minus.onclick = function () {
-          if ((foodCounts[f] || 0) <= 0) return;
-          foodCounts[f] = foodCounts[f] - 1;
-          updateFoodUI();
-        };
-        plus.onclick = function () {
-          // Hard cap — the split can never add up to more than the party
-          // size, not just get flagged as wrong after the fact.
-          var total = FOODS.reduce(function (s, x) { return s + (foodCounts[x] || 0); }, 0);
-          if (total >= count) return;
-          foodCounts[f] = (foodCounts[f] || 0) + 1;
-          updateFoodUI();
-        };
-        stepper.appendChild(minus); stepper.appendChild(span); stepper.appendChild(plus);
-        row.appendChild(name); row.appendChild(stepper);
-        foodsEl.appendChild(row);
-      });
-      updateFoodUI();
-    }
-
-    // Re-renders just the numbers/total (not the whole DOM) after a tap —
-    // and gates Save on the breakdown actually adding up to the headcount,
-    // so a mis-tallied split can't quietly reach the hosts.
-    function updateFoodUI() {
-      var rows = foodsEl.children;
-      FOODS.forEach(function (f, i) {
-        rows[i].querySelector('.stepper span').textContent = foodCounts[f] || 0;
-      });
-      var total = FOODS.reduce(function (s, f) { return s + (foodCounts[f] || 0); }, 0);
-      var ok = total === count;
-      foodTotalEl.textContent = total + ' of ' + count + ' assigned' + (ok ? ' ✓' : '');
-      foodTotalEl.style.color = ok ? '#2E7D5B' : '#C2554E';
-      saveBtn.disabled = !ok;
-      saveBtn.style.opacity = ok ? '1' : '0.55';
-    }
+    function tokenKey(id) { return 'celebria_rsvp_' + id; }
 
     function fail(t, m) {
       icon.textContent = '!'; title.textContent = t; msg.textContent = m;
-      btn.style.display = 'none'; keepBtn.style.display = 'none'; details.style.display = 'none';
+      btn.style.display = 'none'; choiceWrap.classList.add('hidden');
+      foodWrap.classList.add('hidden'); nameField.classList.add('hidden');
     }
 
     // "Add to calendar" for guests who accepted: a Google Calendar template
@@ -216,140 +167,137 @@
       cal.style.display = 'block';
     }
 
-    function showThanks(d) {
-      icon.textContent = r === 'confirmed' ? '🎉' : '✓';
-      title.textContent = r === 'confirmed' ? 'See you there!' : 'Response recorded';
+    function onSuccess(d, reply) {
+      choiceWrap.classList.add('hidden');
+      foodWrap.classList.add('hidden');
+      nameField.classList.add('hidden');
+      btn.style.display = 'none';
+      var yes = reply === 'confirmed';
+      icon.textContent = yes ? '🎉' : '✓';
+      title.textContent = yes ? 'See you there!' : 'Response recorded';
       msg.textContent = 'Thank you' + (d.guestName ? ', ' + d.guestName : '') +
         '! Your RSVP for ' + (d.eventName || 'the celebration') + ' has been shared with the hosts.';
-      if (r === 'confirmed') showCalendar(d.eventName || 'Celebration', d.eventDate, d.city);
+      if (yes) showCalendar(d.eventName || 'Celebration', d.eventDate, d.city);
     }
 
-    // One request handles both the initial Yes/No tap and the optional
-    // follow-up (partyCount/food are simply omitted on the first call).
-    function post(extra) {
-      var body = { g: g, r: r };
-      if (extra) { body.partyCount = extra.partyCount; body.foodBreakdown = extra.foodBreakdown; }
+    // Sends the actual write. `extra` optionally carries partyCount/foodBreakdown
+    // (only offered after a "Yes", and only if the guest fills the form in).
+    function submit(reply, extra) {
+      var body = { r: reply };
+      if (extra) { for (var k in extra) body[k] = extra[k]; }
+      if (urlG) {
+        body.g = urlG;
+      } else {
+        var saved = localStorage.getItem(tokenKey(eventId));
+        if (saved) {
+          body.g = saved;
+        } else {
+          body.event = eventId;
+          body.name = nameInput.value.trim();
+        }
+      }
       return fetch(FN, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-      }).then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); });
+      })
+        .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); })
+        .then(function (out) {
+          if (!out.ok || !out.d.ok) {
+            fail(out.d && out.d.error === 'Please enter your name.' ? 'Almost there' : 'Invitation not found',
+              (out.d && out.d.error) || 'This invitation may have been removed by the host.');
+            return;
+          }
+          if (out.d.rsvpToken) localStorage.setItem(tokenKey(eventId), out.d.rsvpToken);
+          onSuccess(out.d, reply);
+        })
+        .catch(function () { fail('Connection trouble', 'Please try again in a moment.'); });
     }
 
-    if (!g || (r !== 'confirmed' && r !== 'declined')) {
-      fail('Link incomplete', 'Please use the buttons in your invitation email.');
+    function readFoodExtra() {
+      var count = parseInt(document.getElementById('countInput').value, 10);
+      var extra = {};
+      if (!isNaN(count) && count > 0) extra.partyCount = count;
+      var breakdown = {
+        'Veg': parseInt(document.getElementById('foodVeg').value, 10) || 0,
+        'Non-Veg': parseInt(document.getElementById('foodNonVeg').value, 10) || 0,
+        'Vegan': parseInt(document.getElementById('foodVegan').value, 10) || 0,
+      };
+      var hasFood = Object.keys(breakdown).some(function (k) { return breakdown[k] > 0; });
+      if (hasFood) extra.foodBreakdown = breakdown;
+      return extra;
+    }
+
+    function showFoodStep() {
+      choiceWrap.classList.add('hidden');
+      btn.style.display = 'none';
+      title.textContent = 'Lovely to have you!';
+      msg.textContent = 'A couple of quick details for the host (optional).';
+      foodWrap.classList.remove('hidden');
+    }
+
+    function needsName() {
+      return !urlG && !localStorage.getItem(tokenKey(eventId));
+    }
+
+    function validateName() {
+      if (!needsName()) return true;
+      var ok = nameInput.value.trim().length > 0;
+      nameError.style.display = ok ? 'none' : 'block';
+      return ok;
+    }
+
+    var busy = false;
+    function withBusyBtn(el, label, fn) {
+      if (busy) return;
+      busy = true;
+      var prev = el.textContent;
+      el.disabled = true; el.textContent = label;
+      fn().finally(function () { busy = false; el.disabled = false; el.textContent = prev; });
+    }
+
+    if (urlG && (urlR === 'confirmed' || urlR === 'declined')) {
+      // Personal email/SMS link — the button already tapped in the message
+      // picked the reply; this page just confirms the write.
+      var yes = urlR === 'confirmed';
+      title.textContent = yes ? 'Lovely to have you!' : 'Sorry you can’t make it';
+      msg.textContent = 'Tap below to confirm your response to the host.';
+      btn.style.display = 'block';
+      btn.textContent = yes ? '✅ Yes, I’ll be there' : 'Confirm: can’t make it';
+      btn.onclick = function () {
+        if (yes) { showFoodStep(); return; }
+        withBusyBtn(btn, 'Sending…', function () { return submit('declined'); });
+      };
+      confirmBtn.onclick = function () {
+        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', readFoodExtra()); });
+      };
+      skipBtn.onclick = function () {
+        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
+      };
+    } else if (eventId) {
+      // Public link — nobody pre-added. First visit needs a name; a repeat
+      // visit from the same browser reuses the cached token instead.
+      title.textContent = 'You’re invited!';
+      msg.textContent = 'Let the host know if you can make it.';
+      if (needsName()) nameField.classList.remove('hidden');
+      choiceWrap.classList.remove('hidden');
+
+      yesBtn.onclick = function () {
+        if (!validateName()) return;
+        showFoodStep();
+      };
+      noBtn.onclick = function () {
+        if (!validateName()) return;
+        withBusyBtn(noBtn, 'Sending…', function () { return submit('declined'); });
+      };
+      confirmBtn.onclick = function () {
+        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', readFoodExtra()); });
+      };
+      skipBtn.onclick = function () {
+        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
+      };
     } else {
-      var yes = r === 'confirmed';
-      var targetStatus = yes ? 'Accepted' : 'Declined';
-      var lastResult = null;
-
-      function doPost() {
-        btn.disabled = true; btn.textContent = 'Sending…';
-        keepBtn.style.display = 'none';
-        post(null).then(function (out) {
-          if (!out.ok || !out.d.ok) {
-            return fail('Invitation not found',
-              'This invitation may have been removed by the host.' +
-              (out.d.detail ? ' (' + out.d.detail + ')' : ''));
-          }
-          lastResult = out.d;
-          btn.style.display = 'none';
-          if (yes) {
-            // Politely ask for headcount + food before the final thank-you —
-            // declines skip straight there, nothing to plan food for.
-            icon.textContent = '🎉'; title.textContent = 'Lovely to have you!';
-            msg.textContent = 'One more thing, so the hosts can plan the food properly:';
-            foodCounts = {}; // nothing pre-selected — the guest must assign every person
-            renderFoodRows();
-            details.style.display = 'block';
-          } else {
-            showThanks(lastResult);
-          }
-        }).catch(function () { fail('Connection trouble', 'Please try the link again in a moment.'); });
-      }
-
-      // First-time (or repeat-same-answer) response: the plain single-tap
-      // prompt, unchanged from before.
-      function showPrompt() {
-        icon.textContent = yes ? '💌' : '💌';
-        title.textContent = yes ? 'Lovely to have you!' : 'Sorry you can’t make it';
-        msg.textContent = 'Tap below to confirm your response to the host.';
-        btn.style.display = 'block';
-        btn.textContent = yes ? '✅ Yes, I’ll be there' : 'Confirm: can’t make it';
-        keepBtn.style.display = 'none';
-        btn.onclick = doPost;
-      }
-
-      // The guest already responded — tapping ANY Yes/No link again (even
-      // the same one) now confirms first, rather than silently re-writing
-      // or overwriting their earlier reply. Wording adapts to whether this
-      // tap would change the answer or just repeat it.
-      function showChangeConfirm(priorStatus) {
-        icon.textContent = '↺';
-        title.textContent = 'You already responded';
-        var priorLabel = priorStatus === 'Accepted' ? 'you’d be there' : 'you couldn’t make it';
-        var sameAnswer = priorStatus === targetStatus;
-        if (sameAnswer) {
-          msg.textContent = 'You already told us ' + priorLabel + '. Do you still want to confirm this again?';
-          btn.textContent = 'Yes, confirm again';
-        } else {
-          var newLabel = yes ? '“Yes, I’ll be there”' : '“Can’t make it”';
-          msg.textContent = 'You previously told us ' + priorLabel + '. Would you like to change your response to ' + newLabel + '?';
-          btn.textContent = yes ? 'Yes, change to attending' : 'Yes, change to not attending';
-        }
-        btn.style.display = 'block';
-        btn.onclick = doPost;
-        keepBtn.style.display = 'block';
-        keepBtn.textContent = 'No, keep my previous response';
-        keepBtn.onclick = function () {
-          icon.textContent = '✓'; title.textContent = 'No changes made';
-          msg.textContent = 'Your response stays as it was — thanks for double-checking!';
-          btn.style.display = 'none'; keepBtn.style.display = 'none';
-        };
-      }
-
-      // Read the guest's CURRENT stored answer first (read-only — never
-      // writes) so we know they've already responded before either prompt
-      // above shows — any repeat tap (same answer or a change) gets the
-      // confirm step; only a genuinely first-time reply skips straight in.
-      title.textContent = 'One tap to RSVP';
-      msg.textContent = 'Loading your invitation…';
-      fetch(FN + '?g=' + encodeURIComponent(g) + '&check=1')
-        .then(function (res) { return res.json(); })
-        .then(function (out) {
-          var prior = out && out.ok ? out.status : null;
-          if (prior && prior !== 'Pending') {
-            showChangeConfirm(prior);
-          } else {
-            showPrompt();
-          }
-        })
-        .catch(function () { showPrompt(); }); // status check failing shouldn't block RSVP-ing
-
-      document.getElementById('minus').onclick = function () {
-        if (count <= 1) return;
-        countEl.textContent = count - 1; syncFoodTotal(count - 1);
-      };
-      document.getElementById('plus').onclick = function () {
-        if (count >= 50) return;
-        countEl.textContent = count + 1; syncFoodTotal(count + 1);
-      };
-
-      saveBtn.onclick = function (e) {
-        if (saveBtn.disabled) return;
-        e.target.disabled = true; e.target.textContent = 'Saving…'; e.target.style.opacity = '1';
-        post({ partyCount: count, foodBreakdown: foodCounts }).then(function (out) {
-          details.style.display = 'none';
-          showThanks((out.ok && out.d.ok) ? out.d : lastResult);
-        }).catch(function () {
-          details.style.display = 'none';
-          showThanks(lastResult);
-        });
-      };
-      document.getElementById('skipDetails').onclick = function () {
-        details.style.display = 'none';
-        showThanks(lastResult);
-      };
+      fail('Link incomplete', 'Please use the buttons in your invitation email.');
     }
   </script>
 </body>
