@@ -55,6 +55,7 @@
     border: 1px solid #EADFD6; font-size: 15px; font-family: inherit;
   }
   .error { color: #B44A42; font-size: 13px; margin-top: 8px; display: none; }
+  .food-total { font-size: 12.5px; margin-top: 10px; text-align: right; color: #857366; }
   .skip {
     display: block; margin-top: 14px; font-size: 13px; color: #857366;
     text-decoration: underline; background: none; border: 0; cursor: pointer; width: 100%;
@@ -92,7 +93,9 @@
         <div class="food-row"><label>Veg</label><input id="foodVeg" type="number" min="0" max="50" value="0"></div>
         <div class="food-row"><label>Non-Veg</label><input id="foodNonVeg" type="number" min="0" max="50" value="0"></div>
         <div class="food-row"><label>Vegan</label><input id="foodVegan" type="number" min="0" max="50" value="0"></div>
+        <div id="foodTotal" class="food-total"></div>
       </div>
+      <div id="foodError" class="error">That's more than the headcount above — adjust the split or leave it at 0 to skip.</div>
       <button class="btn" id="confirmBtn">Confirm RSVP</button>
       <button class="skip" id="skipBtn" type="button">Skip food details</button>
     </div>
@@ -130,6 +133,12 @@
         noBtn = document.getElementById('noBtn'),
         btn = document.getElementById('btn'),
         foodWrap = document.getElementById('foodWrap'),
+        countInput = document.getElementById('countInput'),
+        foodVeg = document.getElementById('foodVeg'),
+        foodNonVeg = document.getElementById('foodNonVeg'),
+        foodVegan = document.getElementById('foodVegan'),
+        foodTotalEl = document.getElementById('foodTotal'),
+        foodError = document.getElementById('foodError'),
         confirmBtn = document.getElementById('confirmBtn'),
         skipBtn = document.getElementById('skipBtn'),
         cal = document.getElementById('cal');
@@ -214,15 +223,56 @@
         .catch(function () { fail('Connection trouble', 'Please try again in a moment.'); });
     }
 
-    function readFoodExtra() {
-      var count = parseInt(document.getElementById('countInput').value, 10);
-      var extra = {};
-      if (!isNaN(count) && count > 0) extra.partyCount = count;
-      var breakdown = {
-        'Veg': parseInt(document.getElementById('foodVeg').value, 10) || 0,
-        'Non-Veg': parseInt(document.getElementById('foodNonVeg').value, 10) || 0,
-        'Vegan': parseInt(document.getElementById('foodVegan').value, 10) || 0,
+    function currentCount() {
+      var n = parseInt(countInput.value, 10);
+      return (!isNaN(n) && n > 0) ? n : 1;
+    }
+    function foodValues() {
+      return {
+        Veg: parseInt(foodVeg.value, 10) || 0,
+        'Non-Veg': parseInt(foodNonVeg.value, 10) || 0,
+        Vegan: parseInt(foodVegan.value, 10) || 0,
       };
+    }
+    function foodSum(v) { return v.Veg + v['Non-Veg'] + v.Vegan; }
+
+    function updateFoodTotal() {
+      var count = currentCount();
+      var total = foodSum(foodValues());
+      foodTotalEl.textContent = total + ' of ' + count + ' assigned';
+      foodTotalEl.style.color = total === count ? '#2E7D5B' : '#857366';
+      if (total <= count) foodError.style.display = 'none';
+    }
+
+    // Keeps Veg + Non-Veg + Vegan from ever exceeding the headcount above —
+    // clamps the field just typed into, using whatever room the other two
+    // fields haven't already claimed.
+    function clampFoodInput(el, others) {
+      var count = currentCount();
+      var otherSum = others.reduce(function (s, o) { return s + (parseInt(o.value, 10) || 0); }, 0);
+      var maxAllowed = Math.max(0, count - otherSum);
+      var n = parseInt(el.value, 10);
+      if (isNaN(n) || n < 0) n = 0;
+      if (n > maxAllowed) n = maxAllowed;
+      el.value = n;
+      updateFoodTotal();
+    }
+    foodVeg.oninput = function () { clampFoodInput(foodVeg, [foodNonVeg, foodVegan]); };
+    foodNonVeg.oninput = function () { clampFoodInput(foodNonVeg, [foodVeg, foodVegan]); };
+    foodVegan.oninput = function () { clampFoodInput(foodVegan, [foodVeg, foodNonVeg]); };
+    countInput.oninput = function () {
+      // Shrinking the headcount below whatever split is already entered
+      // would leave stale, now-invalid numbers sitting in the food fields —
+      // clear the split rather than silently reinterpreting it.
+      if (foodSum(foodValues()) > currentCount()) {
+        foodVeg.value = 0; foodNonVeg.value = 0; foodVegan.value = 0;
+      }
+      updateFoodTotal();
+    };
+
+    function readFoodExtra() {
+      var extra = { partyCount: currentCount() };
+      var breakdown = foodValues();
       var hasFood = Object.keys(breakdown).some(function (k) { return breakdown[k] > 0; });
       if (hasFood) extra.foodBreakdown = breakdown;
       return extra;
@@ -234,6 +284,7 @@
       title.textContent = 'Lovely to have you!';
       msg.textContent = 'A couple of quick details for the host (optional).';
       foodWrap.classList.remove('hidden');
+      updateFoodTotal();
     }
 
     function needsName() {
@@ -268,12 +319,6 @@
         if (yes) { showFoodStep(); return; }
         withBusyBtn(btn, 'Sending…', function () { return submit('declined'); });
       };
-      confirmBtn.onclick = function () {
-        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', readFoodExtra()); });
-      };
-      skipBtn.onclick = function () {
-        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
-      };
     } else if (eventId) {
       // Public link — nobody pre-added. First visit needs a name; a repeat
       // visit from the same browser reuses the cached token instead.
@@ -290,15 +335,28 @@
         if (!validateName()) return;
         withBusyBtn(noBtn, 'Sending…', function () { return submit('declined'); });
       };
-      confirmBtn.onclick = function () {
-        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', readFoodExtra()); });
-      };
-      skipBtn.onclick = function () {
-        withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
-      };
     } else {
       fail('Link incomplete', 'Please use the buttons in your invitation email.');
     }
+
+    // Shared by both link kinds — the food step only ever appears after
+    // "Yes", regardless of which branch above got the guest there.
+    confirmBtn.onclick = function () {
+      // Partial splits (e.g. 1 of 2 assigned) are ambiguous — the host can't
+      // tell if the other guest's preference was skipped or lost. Block only
+      // when something was entered; leaving every food field at 0 is a
+      // legitimate "skip", same as tapping Skip below.
+      if (foodSum(foodValues()) > 0 && foodSum(foodValues()) !== currentCount()) {
+        foodError.style.display = 'block';
+        return;
+      }
+      withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', readFoodExtra()); });
+    };
+    skipBtn.onclick = function () {
+      foodVeg.value = 0; foodNonVeg.value = 0; foodVegan.value = 0;
+      foodError.style.display = 'none';
+      withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
+    };
   </script>
 </body>
 </html>
