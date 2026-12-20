@@ -355,7 +355,7 @@
     skipBtn.onclick = function () {
       foodVeg.value = 0; foodNonVeg.value = 0; foodVegan.value = 0;
       foodError.style.display = 'none';
-      withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed'); });
+      withBusyBtn(confirmBtn, 'Sending…', function () { return submit('confirmed', { partyCount: currentCount() }); });
     };
   </script>
 </body>
